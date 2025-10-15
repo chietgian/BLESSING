@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Blessing of the Gods - Demo (Offline)</title>
+<style>
+  body{font-family:Arial,Helvetica,sans-serif;background:#071124;color:#fff;margin:0;padding:24px}
+  .box{max-width:760px;margin:0 auto;background:rgba(255,255,255,0.04);padding:20px;border-radius:10px}
+  h1{color:#ffd700;margin:0 0 8px;font-size:20px}
+  p{color:#cbd8e0;margin:0 0 14px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  input[type=text]{flex:1;padding:10px;border-radius:6px;border:0}
+  button{background:#ffd700;border:0;padding:10px 14px;border-radius:6px;cursor:pointer;font-weight:700}
+  #result{margin-top:16px;padding:12px;border-radius:8px;background:rgba(0,0,0,0.35);display:none}
+  .muted{color:#9fb0c6;font-size:13px;margin-top:8px}
+  .small{font-size:13px;color:#9fb0c6}
+  .list{margin-top:12px;color:#bfeee0}
+  .draw{margin-top:16px;border-top:1px solid rgba(255,255,255,0.06);padding-top:12px}
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>Blessing of the Gods — Demo (Offline)</h1>
+    <p>Nhập mã vé (ví dụ: GOD001) hoặc bấm <strong>Scan demo</strong> để tự điền. Bấm <strong>Nhận Phước Lành</strong> để hiển thị kết quả và lưu mã. Cuối buổi dùng <strong>Quay thưởng cuối buổi</strong>.</p>
+
+    <div class="row">
+      <input id="code" type="text" placeholder="Nhập mã vé (ví dụ: GOD001)" />
+      <button id="scanBtn">Scan demo</button>
+      <button id="getBtn">Nhận Phước Lành</button>
+    </div>
+
+    <div id="result" aria-live="polite">
+      <div id="prophecy"></div>
+      <div id="ticket" style="margin-top:8px;font-weight:700;color:#9fffdc"></div>
+      <div class="muted">Mã được lưu tạm để quay thưởng cuối buổi.</div>
+    </div>
+
+    <div class="draw">
+      <div class="small">Mã đã nhập (dùng cho demo):</div>
+      <div id="submitted" class="list">— chưa có mã —</div>
+      <div style="margin-top:10px">
+        <button id="drawBtn">Quay thưởng cuối buổi</button>
+        <button id="clearBtn" style="background:#444;color:#fff;margin-left:8px">Xóa danh sách demo</button>
+      </div>
+      <div id="winner" style="margin-top:12px;font-weight:700;color:#ffd7b3"></div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  // dữ liệu thần và phước
+  const gods = [
+    {name:"Zeus ⚡", text:"Sức mạnh lãnh đạo. (Divine Gift)"},
+    {name:"Athena 🦉", text:"Trí tuệ và chiến lược. (Grace of Athena)"},
+    {name:"Ares 🔥", text:"Tinh thần chiến đấu. (Flame of Ares)"},
+    {name:"Aphrodite 🌹", text:"Sức hút và cơ hội tình cảm. (Charm)"},
+    {name:"Poseidon 🌊", text:"May mắn & bình an. (Whisper of Poseidon)"},
+    {name:"Hermes 🕊️", text:"Tốc độ & cơ hội. (Swift Blessing)"}
+  ];
+
+  // helpers
+  function rand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+  function normalize(code){ return code.trim().toUpperCase(); }
+
+  // DOM
+  const codeEl = document.getElementById('code');
+  const scanBtn = document.getElementById('scanBtn');
+  const getBtn = document.getElementById('getBtn');
+  const result = document.getElementById('result');
+  const prophecy = document.getElementById('prophecy');
+  const ticket = document.getElementById('ticket');
+  const submittedEl = document.getElementById('submitted');
+  const drawBtn = document.getElementById('drawBtn');
+  const winnerEl = document.getElementById('winner');
+  const clearBtn = document.getElementById('clearBtn');
+
+  // load submitted list từ localStorage (giữ trong demo)
+  let submitted = JSON.parse(localStorage.getItem('blessing_submitted') || '[]');
+  function renderSubmitted(){
+    if(!submitted.length) submittedEl.textContent = '— chưa có mã —';
+    else submittedEl.textContent = submitted.join(' • ');
+  }
+  renderSubmitted();
+
+  // scan demo -> tự tạo mã và điền
+  scanBtn.onclick = function(){
+    const demo = 'GOD' + String(Math.floor(Math.random()*900+100));
+    codeEl.value = demo;
+    codeEl.focus();
+  };
+
+  // khi người dùng bấm nhận phước
+  getBtn.onclick = function(){
+    let c = normalize(codeEl.value || '');
+    if(!c){ alert('Vui lòng nhập hoặc quét mã.'); codeEl.focus(); return; }
+    // pick god
+    const pick = rand(gods);
+    // tạo ticket hiển thị (giữ mã người nhập)
+    const ticketCode = c;
+    prophecy.innerHTML = "<strong>" + pick.name + "</strong><br/>" + pick.text;
+    ticket.textContent = "🔮 Mã vé: " + ticketCode;
+    result.style.display = 'block';
+    // lưu mã nếu chưa có
+    if(!submitted.includes(ticketCode)){
+      submitted.push(ticketCode);
+      localStorage.setItem('blessing_submitted', JSON.stringify(submitted));
+      renderSubmitted();
+    }
+    // copy mã vào clipboard để tiện trình bày
+    if(navigator.clipboard) navigator.clipboard.writeText(ticketCode).catch(()=>{});
+  };
+
+  // quay thưởng cuối buổi
+  drawBtn.onclick = function(){
+    winnerEl.textContent = '';
+    if(!submitted.length){ alert('Chưa có mã nào được nhập.'); return; }
+    const pick = submitted[Math.floor(Math.random()*submitted.length)];
+    winnerEl.textContent = '🎉 Mã trúng giải: ' + pick + ' — Vui lòng kiểm tra tại quầy nhận thưởng.';
+  };
+
+  // xóa demo
+  clearBtn.onclick = function(){
+    if(!confirm('Xóa danh sách mã demo?')) return;
+    submitted = [];
+    localStorage.removeItem('blessing_submitted');
+    renderSubmitted();
+    winnerEl.textContent = '';
+  };
+
+})();
+</script>
+</body>
+</html>
